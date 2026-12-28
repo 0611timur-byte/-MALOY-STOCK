@@ -87,7 +87,7 @@ async function handleCallback(env, q) {
   if (data.startsWith("order:")) {
     const id=Number(data.split(":")[1]), p=await env.DB.prepare("SELECT id,name,stock FROM products WHERE id=? AND active=1").bind(id).first();
     if (!p || p.stock<=0) return send(env,chat,"🔴 Сейчас товара нет в наличии.",home());
-    return send(env,chat,`Заказ: <b>${esc(p.name)}</b>\nДоступно сейчас: ${p.stock}\nВыберите количество:`,kb([[1,2,3,5,10].filter(n=>n<=p.stock).map(n=>({text:String(n),callback_data:`qty:${id}:${n}`}))]));
+    return send(env,chat,`Заказ: <b>${esc(p.name)}</b>\nДоступно сейчас: ${p.stock}\nВыберите количество:`,kb([Array.from({length:Math.min(p.stock,10)},(_,i)=>i+1).map(n=>({text:String(n),callback_data:`qty:${id}:${n}`}))]));
   }
   if (data.startsWith("qty:")) {
     const [,pid,qty]=data.split(":").map(Number), p=await env.DB.prepare("SELECT name,stock FROM products WHERE id=? AND active=1").bind(pid).first();
