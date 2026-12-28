@@ -101,8 +101,9 @@ async function handleCallback(env, q) {
   if (data.startsWith("approve:") && admin) {
     const id=Number(data.split(":")[1]);
     const result=await env.DB.batch([
-      env.DB.prepare("UPDATE orders SET status='confirmed' WHERE id=? AND status='pending' AND EXISTS (SELECT 1 FROM products p WHERE p.id=orders.product_id AND p.stock>=orders.quantity)").bind(id),
-      env.DB.prepare("UPDATE products SET stock=stock-(SELECT quantity FROM orders WHERE id=?) WHERE id=(SELECT product_id FROM orders WHERE id=?) AND EXISTS (SELECT 1 FROM orders WHERE id=? AND status='confirmed')").bind(id,id,id)
+      env.DB.prepare("UPDATE orders SET status='processing' WHERE id=? AND status='pending' AND EXISTS (SELECT 1 FROM products p WHERE p.id=orders.product_id AND p.stock>=orders.quantity)").bind(id),
+      env.DB.prepare("UPDATE products SET stock=stock-(SELECT quantity FROM orders WHERE id=?) WHERE id=(SELECT product_id FROM orders WHERE id=?) AND EXISTS (SELECT 1 FROM orders WHERE id=? AND status='processing')").bind(id,id,id),
+      env.DB.prepare("UPDATE orders SET status='confirmed' WHERE id=? AND status='processing'").bind(id)
     ]);
     const ok=result[0]?.meta?.changes===1;
     const o=await env.DB.prepare("SELECT user_id,quantity FROM orders WHERE id=?").bind(id).first();
